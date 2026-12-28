@@ -146,7 +146,12 @@ fn the_first_output_goes_at_once_and_a_burst_is_coalesced() {
     let streamer = Streamer::start(Box::new(out.clone()));
     let sink = streamer.sink().unwrap();
     sink.send(chunk(Stdout, b"first\n")).unwrap();
-    std::thread::sleep(Duration::from_millis(50));
+    // wait for the frame by polling, not by a fixed sleep: a slow runner may sleep past the
+    // interval, and the burst below would then straddle a flush
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while out.frames().is_empty() && Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(1));
+    }
     assert_eq!(out.frames(), vec![json!({"type": "output", "stream": "stdout", "text": "first\n"})],
                "the first chunk is not held back for the interval");
     // a burst within the interval is one frame
