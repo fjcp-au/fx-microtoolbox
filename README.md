@@ -134,6 +134,6 @@ narrowed by an optional nextest `filter`; `full` --- `cargo llvm-cov nextest`, a
 line-coverage floor --- runs the whole suite under instrumentation, and only
 for arch's end-of-day regression run; `docs/technical-design.md` has the details.
 
-GitHub runs both profiles, with the feature on, on a macOS runner (`.github/workflows/ci.yml`), started by hand from the Actions tab. The coverage floor stays a Mac-side gate: CI does not run `cargo llvm-cov`.
+GitHub runs both profiles, with the feature on, on a macOS runner (`.github/workflows/ci.yml`), started by hand from the Actions tab. It clones fx-microprotocol beside the repo, at the pinned tag, for `tests/mcp.rs`. The coverage floor stays a Mac-side gate: CI does not run `cargo llvm-cov`.
 
 The build goes to `tmp/target/` (`target-dir` in `.cargo/config.toml`): `tmp/` is git-ignored (the CI workflow makes it; a local checkout has it), and the sandbox can write it. For the same reason `xcrun`'s lookup cache goes in `tmp/xcrun_db` (`[env] xcrun_db` in `.cargo/config.toml`): rustc and the `/usr/bin/cc` shim look their tools up through `xcrun`, whose default cache in `/var/folders/` the sandbox denies, so sandboxed builds would print `couldn't create cache file`.
