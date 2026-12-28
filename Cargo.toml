@@ -1,0 +1,61 @@
+[workspace]
+resolver = "2"
+
+members = [
+    "crates/microtoolbox",
+]
+
+
+[workspace.package]
+rust-version = "1.87"
+edition      = "2021"
+version      = "1.174.1"
+license      = "MIT"
+repository   = "https://github.com/fjcp-au/fx-microtoolbox"
+
+
+[workspace.dependencies]
+# the shared crates, read through a file:// URL that CI rewrites to the public repo; pinned to the public release tag
+microprotocol         = { git = "file:///Users/felix/Development/fx-agents/fx-microprotocol", tag = "v8.59.2" }
+microprotocol-log     = { git = "file:///Users/felix/Development/fx-agents/fx-microprotocol", tag = "v8.59.2" }
+microprotocol-sandbox = { git = "file:///Users/felix/Development/fx-agents/fx-microprotocol", tag = "v8.59.2" }
+microprotocol-util    = { git = "file:///Users/felix/Development/fx-agents/fx-microprotocol", tag = "v8.59.2" }
+microprotocol-testkit = { git = "file:///Users/felix/Development/fx-agents/fx-microprotocol", tag = "v8.59.2" }
+
+base64        = "0.22"
+# read-file's `rev`: a file as it is in a commit, read in process (no `git`, no user git config); the revision parser alone, no network or worktree
+gix           = { version = "0.91", default-features = false, features = ["revision", "sha1"] }
+htmd          = "0.5"
+ignore        = "0.4"
+libc          = "0.2"
+lol_html      = "3"
+native-tls    = "0.2"
+regex         = "1"
+sha2          = "0.11"
+similar       = "3"
+tempfile      = "3"
+# the toolbox's own notes, as `tracing` events that microprotocol-log writes
+tracing       = "0.1"
+url           = "2"
+
+serde         = { version = "1", features = ["derive"] }
+serde_json    = { version = "1", features = ["preserve_order"] }
+# fetch-url and web-search: ureq 3, pinned exactly (ureq-unix is built on its unversioned transport traits, and its pin is this one)
+ureq          = { version = "=3.5.2", default-features = false, features = ["native-tls", "gzip"] }
+# the MCP HTTP client: still ureq 2 (its tests are behind a fake proxy, TCP by nature)
+ureq2         = { package = "ureq", version = "2", default-features = false, features = ["native-tls", "json", "gzip"] }
+# HTTP over a Unix socket for ureq 3, from fx-microloop by release tag; a test-only feature of the toolbox, off in releases
+ureq-unix     = { git = "file:///Users/felix/Development/fx-agents/fx-microloop", tag = "v1.124.1" }
+uuid          = { version = "1", features = ["v4"] }
+
+
+# less debug info keeps the build cache small (the test profile inherits dev; backtraces keep file and line)
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.release]
+lto   = "thin"
+strip = true

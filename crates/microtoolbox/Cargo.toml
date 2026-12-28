@@ -1,0 +1,45 @@
+[package]
+name        = "microtoolbox"
+description = "fx-microtoolbox: the sandbox authority and one-shot tool executor of fx-microharness"
+version.workspace      = true
+edition.workspace      = true
+rust-version.workspace = true
+license.workspace      = true
+
+[[bin]]
+name = "fx-microtoolbox"
+path = "src/main.rs"
+
+[features]
+# fetch-url and web-search can reach a server on a Unix socket (a URL of `http+unix://...`): a feature for the tests, off in every shipped build,
+# so that no URL a model supplies can name a socket; the gate passes `--features microtoolbox/unix-endpoint`
+unix-endpoint = ["dep:ureq-unix"]
+
+[dependencies]
+microprotocol         = { workspace = true }
+microprotocol-log     = { workspace = true }
+microprotocol-sandbox = { workspace = true }
+microprotocol-util    = { workspace = true }
+base64        = { workspace = true }
+gix           = { workspace = true }
+htmd          = { workspace = true }
+ignore        = { workspace = true }
+libc          = { workspace = true }
+lol_html      = { workspace = true }
+native-tls    = { workspace = true }
+regex         = { workspace = true }
+serde         = { workspace = true }
+serde_json    = { workspace = true }
+sha2          = { workspace = true }
+similar       = { workspace = true }
+ureq          = { workspace = true }
+ureq2         = { workspace = true }
+ureq-unix     = { workspace = true, optional = true }
+url           = { workspace = true }
+tempfile      = { workspace = true }
+tracing       = { workspace = true }
+uuid          = { workspace = true }
+
+[dev-dependencies]
+microprotocol-testkit = { workspace = true }
+tempfile = { workspace = true }

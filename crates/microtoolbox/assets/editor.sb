@@ -1,0 +1,46 @@
+; macOS seatbelt profile of the open-file-editor process (editor.rs): it reads one file for a
+; human's editor, and writes that file and its temporary file back, and does nothing else.
+;
+; The POLICY is the read side of the [toolbox] rules, compiled into the rules placeholder below
+; exactly as for the viewer's profile (viewer.sb), and the editor's writes: the file and its
+; temporary file, each only where the chain lets the microspace's AI write it (editor.rs works
+; that out from the same chain). Every other write, and the network, stay denied.
+
+(version 1)
+
+(deny default)
+
+(import "system.sb")
+
+; Deny the things `system.sb` allows that we really shouldn't allow
+(deny mach-lookup       (xpc-service-name-prefix "" ))
+
+; PLUMBING, not policy: sandbox-exec starts this binary, and nothing else may be started
+(allow process-exec* (literal "{{TOOLBOX_EXE}}"))
+(allow file-read* (literal "{{TOOLBOX_EXE}}"))
+(allow file-map-executable (literal "{{TOOLBOX_EXE}}"))
+
+; Only allow the target to inspect its own process info
+(deny  process-info*              )
+(allow process-info* (target self))
+
+; Allow stat() on any path, as the tools' profile does: it tells a missing file from a refused one
+(allow file-read-metadata)
+
+; Runtime rules: the chain's read rules
+{{RULES}}
+; Whatever the rules (and system.sb) say: no writes, no network ...
+(deny file-write*)
+(deny network*)
+
+; ... but the editor's own: the file and its temporary file, by their exact paths (a path filter
+; outranks the unfiltered deny above)
+{{WRITES}}
+
+; The audit log's folder is never written, whatever the chain says and whatever file the editor holds: it
+; comes last, so it wins (it can be read as the chain allows, see sandbox.sb)
+(deny file-write* (subpath "{{AUDIT_DIR}}"))
+; ... and FXMacroscope's audit anchor is never written, whatever the chain says (see sandbox.sb)
+(deny file-write* (subpath "{{ANCHOR_DIR}}"))
+; ... and the folders above it can't be renamed away from it (see sandbox.sb)
+{{FENCE_ANCESTORS}}

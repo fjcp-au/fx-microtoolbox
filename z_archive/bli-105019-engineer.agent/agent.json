@@ -1,0 +1,9 @@
+{
+  "format": "fx-agent",
+  "version": 1,
+  "stamp": "2026-12-21-215022+1100",
+  "name": "bli-105019-engineer",
+  "role": "coding",
+  "starter": "mito/queue-tool",
+  "started": "2026-12-21T21:50:22+11:00"
+}

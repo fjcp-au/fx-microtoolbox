@@ -1,0 +1,19 @@
+# this repo's facts for the shared release-gate script (fx-microskills unsafe-scripts/release-gate.py)
+
+# the nextest profiles (.config/nextest.toml) that partition the tests: the plain release-gate runs the inside
+# profile inside the sandbox, the unsandboxed twin runs the outside profile outside it (docs/technical-design.md,
+# "Where the tests run")
+inside-profile  = "inside"
+outside-profile = "outside"
+
+# fetch-url and web-search reach a Unix socket (`http+unix://...`) only in a test build: the tests switch the
+# unix-endpoint feature on (a shipped build has it off), docs/technical-design.md, "Where the tests run"
+quick-args = ["--no-tests=pass", "--features", "microtoolbox/unix-endpoint"]
+full-args  = ["--features", "microtoolbox/unix-endpoint"]
+
+# the coverage floor of the full run
+min-lines = 95
+
+# the gate runs before the commit: the working tree counts, new files too
+changes   = "working-tree"
+untracked = true

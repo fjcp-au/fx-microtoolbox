@@ -1,0 +1,9 @@
+{
+  "format": "fx-agent",
+  "version": 1,
+  "stamp": "2026-12-17-225308+0800",
+  "name": "bli-094854-code-reviewer",
+  "role": "review",
+  "starter": "mito/queue-tool",
+  "started": "2026-12-17T22:53:08+08:00"
+}

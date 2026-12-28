@@ -1,0 +1,42 @@
+; macOS seatbelt profile of the open-file-viewer process (viewer.rs): it reads one file and the files
+; that file links to, for a human's viewer, and does nothing else.
+;
+; The POLICY is the read side of the [toolbox] rules, compiled into the rules placeholder below
+; exactly as for the tools' profile (sandbox.sb): reversed, so the config's first-match-wins maps
+; onto seatbelt's last-match-wins. Write and network rules are left out, and the denies that end
+; this file stand whatever the rules say.
+
+(version 1)
+
+(deny default)
+
+(import "system.sb")
+
+; Deny the things `system.sb` allows that we really shouldn't allow
+(deny mach-lookup       (xpc-service-name-prefix "" ))
+
+; PLUMBING, not policy: sandbox-exec starts this binary, and nothing else may be started
+(allow process-exec* (literal "{{TOOLBOX_EXE}}"))
+(allow file-read* (literal "{{TOOLBOX_EXE}}"))
+(allow file-map-executable (literal "{{TOOLBOX_EXE}}"))
+
+; Only allow the target to inspect its own process info
+(deny  process-info*              )
+(allow process-info* (target self))
+
+; Allow stat() on any path, as the tools' profile does: it tells a missing file from a refused one
+(allow file-read-metadata)
+
+; Runtime rules: the chain's read rules
+{{RULES}}
+; Whatever the rules (and system.sb) say: no writes, no network
+(deny file-write*)
+(deny network*)
+
+; The audit log's folder is never written, whatever the chain says (the last matching rule wins; it can be read
+; as the chain allows, see sandbox.sb; no write is allowed here anyway)
+(deny file-write* (subpath "{{AUDIT_DIR}}"))
+; ... and FXMacroscope's audit anchor is never written (see sandbox.sb; no write is allowed here anyway)
+(deny file-write* (subpath "{{ANCHOR_DIR}}"))
+; ... and the folders above it can't be renamed away from it (see sandbox.sb)
+{{FENCE_ANCESTORS}}

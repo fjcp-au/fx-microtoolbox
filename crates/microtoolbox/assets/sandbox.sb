@@ -1,0 +1,100 @@
+; macOS seatbelt profile wrapping every sandboxed child (run-shell, unsafe scripts, file tools).
+;
+; The POLICY lives in the [toolbox] rules (config.toml, see docs/technical-design.md) and is compiled into
+; the rules placeholder below by compile_sandbox_rules() in session.rs, emitted in reverse so the
+; config's first-match-wins maps onto seatbelt's last-match-wins.
+;
+; Everything else here is PLUMBING, not policy: the process primitives any command needs to run
+; at all. (deny default) is the default policy: unmatched operations are denied.
+;
+; Rule order matters: general allows must come before specific denies (last-match-wins).
+
+(version 1)
+
+(deny default)
+
+(import "system.sb")
+
+; Deny the things `system.sb` allows that we really shouldn't allow
+(deny mach-lookup       (xpc-service-name-prefix "" ))
+(deny file-write-create (prefix "/cores/"           ))
+
+; PLUMBING, not policy: Security.framework defers certificate trust evaluation to
+; its daemons over XPC; with the lookups denied, every TLS handshake
+; inside the sandbox fails (native-tls reports it as "bad certificate format",
+; Go binaries as "x509: OSStatus -26276") --- see
+; docs/z_archive/bug-native-tls-bad-certificate-format.md. Two services, both named by
+; the kernel's mach-lookup denial log: trustd evaluates the chain;
+; SecurityServer (the per-session broker for securityd, capital S capital S)
+; fronts keychain and certificate ops. The shipped tools do their own
+; verification without them when the rustls path returns (see the bug doc's
+; notes); until then, and for user-run TLS binaries generally, these daemons
+; are process primitives, like stat() below.
+(allow mach-lookup (global-name "com.apple.trustd.agent"))
+(allow mach-lookup (global-name "com.apple.SecurityServer"))
+
+; Deliberately NOT allowed: the Mach rendezvous names of Chrome and Chromium. Chromium's Mojo
+; IPC registers and looks up global names with the "org.chromium." prefix, and Google Chrome
+; ones named after its bundle id ("com.google.Chrome.MachPortRendezvousServer.<pid>"). With
+; neither allowed, any Chrome or Chromium started inside the sandbox aborts at launch (exit
+; 134), so every use of either stays behind a human's approval: render-web-page runs
+; only through render-web-page-unsandboxed --- docs/technical-design.md, the sandbox's guarantees.
+
+; Allow executing (inside the sandbox) anything that we can read
+(allow process-exec*      )
+(allow process-fork       )
+(allow file-map-executable)
+
+; PLUMBING, not policy: the built-in file/web tools run as the toolbox binary
+; itself (`fx-microtoolbox --builtin NAME --json`), which must be readable and
+; mappable inside the sandbox no matter what the chain says: a chain deny on it
+; would break the tool channel, not fence it. these allows sit ahead of the
+; policy block, so a chain deny (config-first = last emitted) still wins where
+; it names this path. the curated-script interpreter gets nothing here: what
+; it needs to read, the config allows.
+(allow file-read* (literal "{{TOOLBOX_EXE}}"))
+(allow file-map-executable (literal "{{TOOLBOX_EXE}}"))
+; ... except sudo and friends (just to be safe)
+(deny process-exec*
+        (literal "/usr/bin/sudo" )
+        (literal "/usr/bin/su"   )
+        (literal "/usr/bin/login")
+)
+        
+; Only allow the target to inspect its own process info
+(deny  process-info*              )
+(allow process-info* (target self))
+
+; Allow the target to signal itself and the processes in its own sandbox: a sandboxed
+; shell must reach its own children (`kill $!`, `timeout`); `(target self)` alone
+; refused that with EPERM. Processes outside this sandbox stay unreachable.
+(allow signal (target same-sandbox))
+
+; Allow stat() on any path. Leaks existence/size/timestamps, not contents or directory listings.
+; Needed by realpath, getcwd, and many libraries.
+(allow file-read-metadata)
+
+; Runtime rules (must include file-read* on the target's executable)
+{{RULES}}
+
+; The Chrome broker's folder (its socket, and the profile Chrome signs in with) is never reachable from
+; a sandboxed command, whatever the rules above allow: the last matching rule wins
+(deny file-read* file-write* (subpath "{{CHROME_DIR}}"))
+(deny network-outbound (remote unix-socket (path-literal "{{CHROME_SOCKET}}")))
+
+; The audit log's folder ($(user-state)/audit: the hash-chained record of what agents did) can be read, as the
+; rules above allow, but never written from a sandboxed command, whatever they say: a write, append, truncate,
+; create, rename (over, or away), delete, and a move or removal of the folder are all refused (the last matching
+; rule wins). Only the harness programs write it, on the host, through microprotocol-util's audit::append
+(deny file-write* (subpath "{{AUDIT_DIR}}"))
+
+; FXMacroscope's copy of the audit log's heads (its anchor, a folder of its own under the user's state dir) can be
+; read, as the rules above allow, but never written, renamed over or deleted: the Mac checks the log against it.
+; Coupled to where FXMacroscope keeps it (fx-macroscope/audit-anchor.json): if that moves, this fence moves with it
+(deny file-write* (subpath "{{ANCHOR_DIR}}"))
+
+; ... and no fenced folder can be moved out from under its fence: a rename is checked on the path being
+; renamed, not on what lies beneath it, so a rule that allows writes to a folder above one would let a sandboxed
+; `mv` of that folder carry the fenced one to a name no fence names. These deny the folders above, each by its
+; own entry only (a literal): writes inside them are untouched; renaming, removing and chmod of them are not
+{{FENCE_ANCESTORS}}

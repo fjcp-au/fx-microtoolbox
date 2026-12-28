@@ -1,0 +1,29 @@
+# the release gate's profiles (docs/technical-design.md, "Where the tests run")
+#
+# `ci`: bounds every test so a hang is named and killed, not awaited; the other two inherit it.
+#
+# `inside` and `outside` partition the tests: `outside` runs the tests that must run outside the sandbox, and `inside`
+# runs everything else (its filter is the outside one, negated), so no test falls between them. The outside set is
+# named by name:
+#   - a test function whose name starts `outside_` (in a module, the last path part), wherever it is
+#   - the whole binaries below, whose every test must run outside the sandbox (they are not renamed)
+# A new test runs inside the sandbox unless it is named `outside_...`; one that must run outside and isn't fails inside
+# the sandbox, loudly, with the refusal. Keep the two filters the same expression, one negated. Why each runs outside:
+# docs/technical-design.md.
+#
+# Pass `--features microtoolbox/unix-endpoint` to either (the gate does: .microspace/release-gate.toml): the fetch,
+# search and golden tests are built only with it, so a plain run silently leaves them out, and runs instead the
+# tests that check a build without it refuses a Unix socket URL.
+
+[profile.ci]
+slow-timeout   = { period = "30s", terminate-after = 4 }
+fail-fast      = false
+failure-output = "immediate-final"
+
+[profile.inside]
+inherits       = "ci"
+default-filter = "not (binary(=shell) | binary(=file_mode) | binary(=global_root_rule) | test(/(^|::)outside_[^:]*$/))"
+
+[profile.outside]
+inherits       = "ci"
+default-filter = "binary(=shell) | binary(=file_mode) | binary(=global_root_rule) | test(/(^|::)outside_[^:]*$/)"

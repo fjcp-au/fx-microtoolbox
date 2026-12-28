@@ -1,0 +1,40 @@
+name: ci
+
+# Started by hand only (Actions tab, "Run workflow"); never on a push or a pull request.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rewrite the file:// pins to the public repos
+        run: git config --global url."https://github.com/fjcp-au/".insteadOf "file:///Users/felix/Development/fx-agents/"
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: taiki-e/install-action@nextest
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            tmp/target
+          key: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+      # tmp/ is not tracked; target-dir and xcrun_db (.cargo/config.toml) point into it
+      - run: mkdir -p tmp
+      - name: Tools the outside tests need
+        run: |
+          for t in python3 bash zsh; do command -v "$t" || { echo "missing: $t"; exit 1; }; done
+          # the outside tests that run a script skip, and so pass, when python3 lives in a system folder
+          prefix=$(python3 -c 'import sys; print(sys.base_prefix)')
+          echo "python3 prefix: $prefix"
+          case "$prefix" in /|/usr|/usr/*|/System/*|/Library/*) echo "python3 is in a system folder: those tests would skip"; exit 1;; esac
+      # The two profiles partition the suite; a runner has no sandbox, so both run.
+      # The feature is test-only: without it the fetch, search and golden tests are left out.
+      - name: Test (inside profile)
+        run: cargo nextest run --workspace --locked --profile inside --features microtoolbox/unix-endpoint
+      - name: Test (outside profile)
+        run: cargo nextest run --workspace --locked --profile outside --features microtoolbox/unix-endpoint

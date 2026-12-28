@@ -1,0 +1,14 @@
+[build]
+rustflags = ["-D", "warnings"]
+# tmp/ is not tracked: the CI workflow makes it, and a local checkout has it already, so a first build never has to create a top-level dir
+target-dir = "tmp/target"
+
+[env]
+# rustc (finding the macOS SDK) and the /usr/bin/cc shim (linking) both look
+# their tools up through xcrun, which caches the lookups in the per-user temp
+# dir under /var/folders/ (ignoring TMPDIR); the sandbox denies that, so each
+# link printed "couldn't create cache file" and ran xcodebuild uncached; the
+# cache goes in tmp/ instead (a value set in the environment still wins)
+xcrun_db = { value = "tmp/xcrun_db", relative = true }
+# a debug build makes agent packages with this suffix (mitp 7.0.0), since the built-in rules deny writes under any `.agent`
+MICA_TEST_PACKAGE_SUFFIX = ".agent-test"

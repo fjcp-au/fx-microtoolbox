@@ -1,0 +1,9 @@
+{
+  "format": "fx-agent",
+  "version": 1,
+  "stamp": "2026-12-15-200410+0800",
+  "name": "bli-142819-mito-reviewer",
+  "role": "review",
+  "starter": "mito/2026-12-12-213513+0800",
+  "started": "2026-12-15T20:04:10+08:00"
+}

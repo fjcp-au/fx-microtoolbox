@@ -1,0 +1,14 @@
+*.tmp
+# coverage data a test binary run outside cargo llvm-cov writes to its working directory
+*.profraw
+__pycache__/
+tmp
+worktrees
+.microspace/mail
+.envrc
+
+**/*.agent/conversation/
+**/*.agent/shells.json*
+**/*.agent/stopped.json*
+**/*.agent/reminders.json*
+/target/

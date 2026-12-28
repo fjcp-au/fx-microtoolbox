@@ -1,0 +1,9 @@
+{
+  "format": "fx-agent",
+  "version": 1,
+  "stamp": "2026-12-26-002328+1100",
+  "name": "branch-clean",
+  "role": "review",
+  "starter": "arch/2026-12-12-230824+0800",
+  "started": "2026-12-26T00:23:28+11:00"
+}

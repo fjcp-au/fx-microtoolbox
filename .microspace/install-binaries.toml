@@ -1,0 +1,5 @@
+# this repo's facts for the shared install-binaries script (fx-microskills reported-scripts/install-binaries.py)
+
+crates = ["crates/microtoolbox"]
+binary = "fx-microtoolbox"
+note   = "fx-microtoolbox installed --- restart any running session to pick it up"
