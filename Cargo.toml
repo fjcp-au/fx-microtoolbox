@@ -9,7 +9,7 @@ members = [
 [workspace.package]
 rust-version = "1.87"
 edition      = "2021"
-version      = "1.174.2"
+version      = "1.174.3"
 license      = "MIT"
 repository   = "https://github.com/fjcp-au/fx-microtoolbox"
 
