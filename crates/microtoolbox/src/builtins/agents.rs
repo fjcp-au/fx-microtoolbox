@@ -208,7 +208,7 @@ fn stop(name: &str, args: &Map<String, Value>, up: Up) -> Result<Outcome, String
     let done = if carry_on {
         format!("{agent} carries on: it takes its waiting mail and messages again")
     } else {
-        format!("{agent} stops when its current turn ends (at once, if it is idle); carry-on-agent lets it go on")
+        format!("{agent} stops when its current tool call ends (at once, if it is idle); carry-on-agent lets it go on")
     };
     let line = json!({"type": if carry_on { "carry-on" } else { "stop-after-turn" }, "agent": agent});
     Ok(match ask(line, up) {

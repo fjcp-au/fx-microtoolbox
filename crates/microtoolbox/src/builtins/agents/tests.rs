@@ -152,7 +152,7 @@ fn a_refused_list_names_the_microspace() {
 fn a_stop_and_a_carry_on_go_up_as_their_lines_and_their_answers_are_worded() {
     let yes = Channel::answering(true, json!({"type": "stop-answer", "req": "c1", "ok": true}));
     assert_eq!(said(stop("stop-agent-after-turn", &args(json!({"agent": "mitp/x"})), &|l| yes.up(l))),
-               "mitp/x stops when its current turn ends (at once, if it is idle); carry-on-agent lets it go on");
+               "mitp/x stops when its current tool call ends (at once, if it is idle); carry-on-agent lets it go on");
     assert_eq!(said(stop("carry-on-agent", &args(json!({"agent": "mitp/x"})), &|l| yes.up(l))),
                "mitp/x carries on: it takes its waiting mail and messages again");
     assert_eq!(yes.sent(), vec![json!({"type": "stop-after-turn", "agent": "mitp/x"}), json!({"type": "carry-on", "agent": "mitp/x"})]);
