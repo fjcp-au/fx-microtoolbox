@@ -1668,7 +1668,7 @@ dependencies = [
 
 [[package]]
 name = "microtoolbox"
-version = "1.174.2"
+version = "1.174.3"
 dependencies = [
  "base64 0.22.1",
  "gix",
